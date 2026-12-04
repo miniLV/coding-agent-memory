@@ -286,13 +286,92 @@ function checkWikilinks(files, pages) {
   }
 }
 
+function cleanField(value) {
+  return String(value || "").trim().replace(/^['"]|['"]$/g, "");
+}
+
+function conceptTarget(value) {
+  return cleanField(value)
+    .replace(/^\[\[|\]\]$/g, "")
+    .split("|")[0]
+    .split("#")[0]
+    .replace(/^wiki\//, "")
+    .replace(/^concepts\//, "")
+    .replace(/\.md$/, "")
+    .trim();
+}
+
 function checkConcepts() {
   const files = listMarkdown(path.join(wikiRoot, "concepts"));
   stats.concepts = files.length;
-  for (const file of files) {
+  const parsed = files.map((file) => {
     const text = read(file);
-    if (!/(sources\/ai-chats|\b20\d{2}-\d{2}-\d{2}\b|evidence|证据)/i.test(text)) {
+    return { file, text, fields: parseFrontmatter(text).fields };
+  });
+  const identifiers = new Map();
+  const names = new Map();
+  for (const { file, fields } of parsed) {
+    const stem = path.basename(file, ".md");
+    const name = cleanField(fields.get("name"));
+    for (const id of [stem, name, `concepts/${stem}`, `concepts/${name}`].filter(Boolean)) {
+      if (!identifiers.has(id)) identifiers.set(id, file);
+    }
+    if (name) {
+      if (!names.has(name)) names.set(name, []);
+      names.get(name).push(file);
+    }
+  }
+
+  for (const { file, text, fields } of parsed) {
+    const stem = path.basename(file, ".md");
+    const name = cleanField(fields.get("name"));
+    const description = cleanField(fields.get("description"));
+    const asOf = cleanField(fields.get("as_of"));
+    const status = cleanField(fields.get("status"));
+    const supersededBy = conceptTarget(fields.get("superseded_by"));
+
+    if (!name) add("error", "concept-frontmatter", file, "Missing frontmatter field: name.");
+    else if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name)) {
+      add("error", "concept-name", file, "Concept name must be a lowercase hyphenated slug.");
+    } else if (stem !== name) {
+      add("warning", "concept-name-filename", file, `Concept filename should match name: expected ${name}.md.`);
+    }
+    if (!description) add("error", "concept-frontmatter", file, "Missing frontmatter field: description.");
+    if (!asOf) add("error", "concept-frontmatter", file, "Missing frontmatter field: as_of.");
+    else {
+      const parsedDate = new Date(`${asOf}T00:00:00Z`);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(asOf) || Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== asOf) {
+        add("error", "concept-as-of", file, "as_of must be a valid ISO date (YYYY-MM-DD).");
+      }
+    }
+    if (!status) add("error", "concept-frontmatter", file, "Missing frontmatter field: status.");
+    else if (!["current", "stale", "disputed", "superseded"].includes(status)) {
+      add("error", "concept-status", file, "status must be current, stale, disputed, or superseded.");
+    }
+    if (status === "superseded" && !supersededBy) {
+      add("error", "concept-superseded-by", file, "superseded Concepts require superseded_by.");
+    }
+    if (status !== "superseded" && supersededBy) {
+      add("error", "concept-superseded-by", file, "superseded_by is only allowed when status is superseded.");
+    }
+    if (supersededBy) {
+      const target = identifiers.get(supersededBy);
+      if (!target) {
+        add("error", "concept-superseded-by", file, `superseded_by target does not resolve to a Concept: ${supersededBy}.`);
+      } else if (target === file) {
+        add("error", "concept-superseded-by", file, "A Concept cannot supersede itself.");
+      }
+    }
+
+    const body = text.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, "");
+    if (!/(sources\/ai-chats|\b20\d{2}-\d{2}-\d{2}\b|evidence|证据)/i.test(body)) {
       add("warning", "concept-missing-evidence", file, "Concept has no obvious Daily evidence link or date.");
+    }
+  }
+
+  for (const [name, nameFiles] of names) {
+    if (nameFiles.length > 1) {
+      for (const file of nameFiles) add("error", "concept-duplicate-name", file, `Duplicate Concept name: ${name}.`);
     }
   }
 }

@@ -37,6 +37,20 @@ function evidenceLink(date, id, agent = "Codex") {
   return `- 证据来源：[${agent} · ${id}](../../../.vault-meta/captures/ai-chats/${date}.capture.json#${id})`;
 }
 
+function concept({ name, description = "A reusable pattern.", asOf = "2026-07-02", status = "current", supersededBy = "", body = "Evidence: 2026-07-01.\n" }) {
+  return `---
+name: ${name}
+description: ${description}
+as_of: ${asOf}
+status: ${status}
+superseded_by: ${supersededBy}
+---
+
+# ${name}
+
+${body}`;
+}
+
 function runLint(root, strict = false) {
   execFileSync(process.execPath, [script, ...(strict ? ["--strict"] : [])], {
     cwd: repoRoot,
@@ -386,10 +400,71 @@ ${evidenceLink("2026-07-04", "codex-detailed")}
   assert.match(report, /must preserve impact or follow-up/);
 });
 
+test("wiki lint accepts a current Concept with lifecycle frontmatter", () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "wiki-lint-concept-current-"));
+  seedCore(tmp);
+  write(
+    path.join(tmp, "wiki", "concepts", "runtime-artifact-verification.md"),
+    concept({ name: "runtime-artifact-verification" }),
+  );
+
+  const { json } = runLint(tmp, true);
+  assert.equal(json.issues.filter((issue) => issue.severity === "error").length, 0);
+  assert.equal(json.stats.concepts, 1);
+});
+
+test("wiki lint accepts a superseded Concept with a resolving replacement", () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "wiki-lint-concept-superseded-"));
+  seedCore(tmp);
+  write(
+    path.join(tmp, "wiki", "concepts", "old-command.md"),
+    concept({ name: "old-command", status: "superseded", supersededBy: "concepts/new-command" }),
+  );
+  write(
+    path.join(tmp, "wiki", "concepts", "new-command.md"),
+    concept({ name: "new-command" }),
+  );
+
+  const { json } = runLint(tmp, true);
+  assert.equal(json.issues.filter((issue) => issue.severity === "error").length, 0);
+});
+
+test("wiki lint rejects invalid Concept lifecycle metadata", () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "wiki-lint-concept-invalid-"));
+  seedCore(tmp);
+  write(path.join(tmp, "wiki", "concepts", "bad-status.md"), concept({ name: "bad-status", status: "done" }));
+  write(path.join(tmp, "wiki", "concepts", "bad-date.md"), concept({ name: "bad-date", asOf: "2026-13-99" }));
+  write(
+    path.join(tmp, "wiki", "concepts", "missing-target.md"),
+    concept({ name: "missing-target", status: "superseded", supersededBy: "concepts/missing" }),
+  );
+  write(
+    path.join(tmp, "wiki", "concepts", "self.md"),
+    concept({ name: "self", status: "superseded", supersededBy: "self" }),
+  );
+  write(path.join(tmp, "wiki", "concepts", "duplicate-a.md"), concept({ name: "duplicate-name" }));
+  write(path.join(tmp, "wiki", "concepts", "duplicate-b.md"), concept({ name: "duplicate-name" }));
+  write(
+    path.join(tmp, "wiki", "concepts", "current-with-target.md"),
+    concept({ name: "current-with-target", supersededBy: "concepts/duplicate-a" }),
+  );
+
+  const { json } = runLint(tmp);
+  const codes = new Set(json.issues.map((issue) => issue.code));
+  assert.equal(codes.has("concept-status"), true);
+  assert.equal(codes.has("concept-as-of"), true);
+  assert.equal(codes.has("concept-superseded-by"), true);
+  assert.equal(codes.has("concept-duplicate-name"), true);
+  assert.equal(json.issues.filter((issue) => issue.code === "concept-superseded-by").length >= 3, true);
+});
+
 test("wiki lint reports concepts without Daily evidence", () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "wiki-lint-concept-"));
   seedCore(tmp);
-  write(path.join(tmp, "wiki", "concepts", "Unlinked Pattern.md"), "# Unlinked Pattern\n\nAlways inspect the runtime.\n");
+  write(
+    path.join(tmp, "wiki", "concepts", "unlinked-pattern.md"),
+    concept({ name: "unlinked-pattern", body: "Always inspect the runtime.\n" }),
+  );
 
   const { report } = runLint(tmp);
   assert.match(report, /Concept has no obvious Daily evidence link or date/);

@@ -18,7 +18,8 @@ and ticket ids in English. This workflow is periodic maintenance, not a weekly r
    rules are update targets, not independent evidence.
 5. Fix deterministic errors before making judgment calls.
 6. Apply the concept, promotion, provenance, and rule-cap definitions from
-   `SCHEMA.md`; update existing knowledge before creating parallel pages.
+   `SCHEMA.md`; use `wiki/templates/Concept.md` for the page shape and update
+   existing knowledge before creating parallel pages.
 7. Do not modify `wiki/guardrails/Agent Behavior Rules.md`; this repository consumes
    reviewed Concepts and does not generate behavior rules.
 8. Append a concise audit entry to

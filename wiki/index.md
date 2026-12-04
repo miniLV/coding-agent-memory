@@ -7,6 +7,7 @@ This is a stable router, not a growing topic database.
 - Reusable guidance: search reviewed `wiki/concepts/*.md`, then follow Daily evidence links.
 - `wiki/guardrails/Agent Behavior Rules.md` is a compatibility placeholder and is not generated.
 - Page shape: [[templates/Daily AI Chat Summary Template]].
+- Concept shape: [[templates/Concept]].
 - Write history: [[log]].
 
 For current work, start from the newest relevant Daily pages. For an explicit date

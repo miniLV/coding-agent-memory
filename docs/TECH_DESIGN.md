@@ -41,7 +41,8 @@ Skills do not redefine the schema:
    links one to three representative Evidence Cards, which identify Codex or Claude
    Code and retain the original session path.
 4. Reconcile reads the latest seven Daily pages by default, runs
-   `scripts/wiki-lint.mjs`, and updates or merges Reviewed Concepts.
+   `scripts/wiki-lint.mjs`, and updates or merges Reviewed Concepts. Concepts use
+   the lifecycle shape defined by `SCHEMA.md` (`as_of`, `status`, `superseded_by`).
 
 Scheduled writes are external. Codex App Automations is currently the supported
 scheduled writer; one Vault keeps one scheduled writer.
@@ -87,7 +88,7 @@ pages. It reports the location and pattern, never the matched value.
 - Daily frontmatter and section shape match `SCHEMA.md`;
 - every Daily key topic links exact Evidence Cards from its dated Evidence Snapshot;
 - wikilinks resolve;
-- Concepts have visible Daily evidence;
+- Concepts have valid lifecycle frontmatter and visible Daily evidence;
 - Daily and Concept pages contain no high-confidence secret patterns;
 
 Content quality, contradiction resolution, promotion value, and demotion remain LLM

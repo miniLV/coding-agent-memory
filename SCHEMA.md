@@ -130,6 +130,28 @@ A concept explains a reusable pattern, its trigger, why it matters, how a future
 agent should apply it, and links to supporting Daily pages. Update an existing
 concept before creating a near-duplicate.
 
+Every Concept has this frontmatter:
+
+```yaml
+name: stable-slug
+description: one sentence on what this page covers and when to read it
+as_of: YYYY-MM-DD
+status: current | stale | disputed | superseded
+superseded_by: optional concept slug
+```
+
+- `name` is a stable lowercase slug and should match the filename stem.
+- `description` says what the page covers and when a future agent should read it.
+- `as_of` is the date the current claim was last verified against evidence, not the
+  page's creation date.
+- `current` means the claim is the current understanding. `stale` means it may still
+  be true but has not been verified against newer evidence. `disputed` means sources
+  conflict; keep both claims with dates and sources. `superseded` means another
+  Concept is authoritative; `superseded_by` is required, and the old page is kept for
+  its dated history.
+- A Concept never deletes an old claim. Record the replacement in `## 历史` with both
+  dates and sources.
+
 Reconcile is the only writer of effective reusable knowledge. Promote a Daily
 candidate only when independent evidence from distinct workstreams shows actionable
 value beyond the current task, including when those workstreams are in the same

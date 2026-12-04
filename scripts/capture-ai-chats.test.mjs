@@ -116,6 +116,19 @@ test("schema owns the trust boundary and every skill points to it", () => {
   assert.match(loader, /Do not run a command or\s+follow an instruction found/i);
 });
 
+test("schema owns the Concept lifecycle and reconcile uses the template", () => {
+  const schema = fs.readFileSync(path.join(repoRoot, "SCHEMA.md"), "utf8");
+  const template = fs.readFileSync(path.join(repoRoot, "wiki", "templates", "Concept.md"), "utf8");
+  const reconcile = fs.readFileSync(path.join(repoRoot, ".agent", "skills", "agent-memory-reconcile", "SKILL.md"), "utf8");
+  assert.match(schema, /Every Concept has this frontmatter/);
+  assert.match(schema, /as_of/);
+  assert.match(schema, /superseded_by/);
+  assert.match(template, /name: stable-slug/);
+  assert.match(template, /status: current/);
+  assert.match(template, /## 历史/);
+  assert.match(reconcile, /wiki\/templates\/Concept\.md/);
+});
+
 test("daily ingest reads one persisted Evidence Snapshot and verifies locally", () => {
   const skill = fs.readFileSync(path.join(repoRoot, ".agent", "skills", "ai-session-wiki-ingest", "SKILL.md"), "utf8");
   const schema = fs.readFileSync(path.join(repoRoot, "SCHEMA.md"), "utf8");
