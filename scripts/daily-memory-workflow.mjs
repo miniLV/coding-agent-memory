@@ -70,6 +70,22 @@ function localDate() {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
+function captureAccountingFailure(capture) {
+  if (!Number.isInteger(capture?.source_files_scanned)) return "";
+  const cards = Number(capture.evidence_card_count ?? capture.cards.length);
+  const skipped = Array.isArray(capture.sessions_skipped) ? capture.sessions_skipped.length : NaN;
+  const duplicates = capture.duplicate_evidence_count;
+  const outOfWindow = capture.source_files_out_of_window;
+  if (!Number.isInteger(cards) || !Number.isInteger(skipped) || !Number.isInteger(duplicates) || !Number.isInteger(outOfWindow)) {
+    return `Evidence Snapshot accounting fields are incomplete: ${relative(capturePath)}`;
+  }
+  const accounted = cards + skipped + duplicates;
+  if (accounted !== capture.source_files_scanned) {
+    return `Evidence Snapshot accounting mismatch: ${accounted}/${capture.source_files_scanned} source files accounted (cards ${cards}, skipped ${skipped}, duplicates ${duplicates}; out-of-window ${outOfWindow})`;
+  }
+  return "";
+}
+
 function dailyTargetFailure(capture) {
   if (!fs.existsSync(dailyPath)) return `Daily page missing: ${relative(dailyPath)}`;
   const text = read(dailyPath);
@@ -91,7 +107,12 @@ function dailyTargetFailure(capture) {
 function appendSuccessLog(capture, warnings) {
   const existing = read(logPath);
   const dailyHash = crypto.createHash("sha256").update(read(dailyPath)).digest("hex").slice(0, 12);
-  const entry = `- ${localDate()}: compiled \`wiki/sources/ai-chats/${date}.md\` from ${capture.cards.length} Evidence Cards (Daily SHA-256: \`${dailyHash}\`); strict lint passed with 0 errors and ${warnings} warnings.`;
+  const compiled = Number(capture.evidence_card_count ?? capture.cards.length);
+  const total = Number(capture.source_files_scanned ?? compiled);
+  const accounting = Number.isInteger(capture.source_files_scanned)
+    ? `from ${compiled}/${total} source sessions (${compiled} Evidence Cards)`
+    : `from ${compiled} Evidence Cards`;
+  const entry = `- ${localDate()}: compiled \`wiki/sources/ai-chats/${date}.md\` ${accounting} (Daily SHA-256: \`${dailyHash}\`); strict lint passed with 0 errors and ${warnings} warnings.`;
   if (existing.split("\n").includes(entry)) return { entry, appended: false };
   fs.mkdirSync(path.dirname(logPath), { recursive: true });
   fs.appendFileSync(logPath, `${existing && !existing.endsWith("\n") ? "\n" : ""}${entry}\n`, "utf8");
@@ -158,6 +179,9 @@ if (mode === "prepare") {
     status,
     skipReason: "",
     evidenceCards: capture.cards.length,
+    sourceSessions: Number(capture.source_files_scanned ?? capture.cards.length),
+    skippedSessions: Array.isArray(capture.sessions_skipped) ? capture.sessions_skipped.length : 0,
+    outOfWindowSessions: Number(capture.source_files_out_of_window ?? 0),
     containsVaultAnswer: Boolean(capture.contains_vault_answer),
     captureEndTimestamp: capture.capture_end_timestamp || null,
     captureTurns: Number(capture.included_turns || 0) + Number(capture.omitted_turns || 0),
@@ -218,7 +242,7 @@ if (mode === "verify") {
   const captureFailure = isEvidenceSnapshot(capture)
     ? ""
     : `Invalid Evidence Snapshot: ${relative(capturePath)}`;
-  const preconditionFailure = captureFailure || snapshotReadFailure(snapshotText) || dailyTargetFailure(capture);
+  const preconditionFailure = captureFailure || captureAccountingFailure(capture) || snapshotReadFailure(snapshotText) || dailyTargetFailure(capture);
   const lint = run(process.execPath, [path.join(repoRoot, "scripts", "wiki-lint.mjs"), "--strict"]);
   const report = readJson(path.join(repoRoot, ".vault-meta", "reviews", "wiki-lint-latest.json"));
   const issues = Array.isArray(report?.issues) ? report.issues : [];

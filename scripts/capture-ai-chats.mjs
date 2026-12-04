@@ -70,20 +70,19 @@ function readJsonl(file) {
   try {
     text = fs.readFileSync(file, "utf8");
   } catch {
-    return [];
+    return { records: [], invalidLines: 0, readError: true };
   }
 
-  return text
-    .split(/\r?\n/)
-    .filter(Boolean)
-    .map((line) => {
-      try {
-        return JSON.parse(line);
-      } catch {
-        return null;
-      }
-    })
-    .filter(Boolean);
+  const records = [];
+  let invalidLines = 0;
+  for (const line of text.split(/\r?\n/).filter(Boolean)) {
+    try {
+      records.push(JSON.parse(line));
+    } catch {
+      invalidLines += 1;
+    }
+  }
+  return { records, invalidLines, readError: false };
 }
 
 function compactPath(file) {
@@ -440,17 +439,23 @@ function sessionDateMatchReason(file, records, sourceKind) {
 }
 
 function sessionEvidence(file, agent, sourceKind) {
-  const records = readJsonl(file).filter(isWithinCaptureWindow);
-  if (records.length === 0) return null;
+  const sourceFile = compactPath(file);
+  const parsed = readJsonl(file);
+  if (parsed.readError) return { skipped: true, reason: "no_records", sourceFile };
+  const records = parsed.records.filter(isWithinCaptureWindow);
+  if (records.length === 0) {
+    if (parsed.records.length === 0) return { skipped: true, reason: "no_records", sourceFile };
+    return { outOfWindow: true, sourceFile };
+  }
   const dateMatch = sessionDateMatchReason(file, records, sourceKind);
-  if (!dateMatch) return null;
+  if (!dateMatch) return { outOfWindow: true, sourceFile };
 
   const timestampedRecords = records.filter((record) => timestampDateKey(recordTimestamp(record)));
   const targetRecords = timestampedRecords.filter((record) => timestampDateKey(recordTimestamp(record)) === date);
   const evidenceRecords = timestampedRecords.length > 0 ? targetRecords : records;
-  if (evidenceRecords.length === 0) return null;
+  if (evidenceRecords.length === 0) return { skipped: true, reason: "no_evidence", sourceFile };
   if (isInternalSubagentSession(records)) {
-    return { skipped: true, reason: "internal_subagent" };
+    return { skipped: true, reason: "internal_subagent", sourceFile };
   }
 
   const cwd = evidenceRecords.map(recordCwd).find(Boolean) || "";
@@ -482,7 +487,7 @@ function sessionEvidence(file, agent, sourceKind) {
     agent,
     model,
     containsVaultAnswer: derived,
-    sourceFile: compactPath(file),
+    sourceFile,
     dateMatch,
     cwd: cwd ? compactPath(cwd) : "",
     repoName,
@@ -529,26 +534,38 @@ if (claudeSourcesEnabled) {
   })));
 }
 
-const sessionResults = sources
-  .map(({ file, agent, sourceKind }) => sessionEvidence(file, agent, sourceKind))
-  .filter(Boolean);
+const rawSessionResults = sources
+  .map(({ file, agent, sourceKind }) => sessionEvidence(file, agent, sourceKind));
+const outOfWindowSessions = rawSessionResults.filter((session) => session.outOfWindow);
+const sessionResults = rawSessionResults.filter((session) => !session.outOfWindow);
 const seenEvidenceIds = new Set();
 const duplicateEvidenceIds = new Set();
+let duplicateEvidenceCount = 0;
 const sessions = sessionResults.filter((session) => {
   if (session.skipped) return false;
   if (seenEvidenceIds.has(session.evidenceId)) {
     duplicateEvidenceIds.add(session.evidenceId);
+    duplicateEvidenceCount += 1;
     return false;
   }
   seenEvidenceIds.add(session.evidenceId);
   return true;
 });
-const internalSubagentSessionsSkipped = sessionResults.filter(
-  (session) => session.skipped && session.reason === "internal_subagent"
+const sessionsSkipped = sessionResults
+  .filter((session) => session.skipped)
+  .map((session) => ({ file: session.sourceFile, reason: session.reason }));
+const internalSubagentSessionsSkipped = sessionsSkipped.filter(
+  (session) => session.reason === "internal_subagent"
 ).length;
+const sourceFilesScanned = sessionResults.length;
+const accountedSourceFiles = sessions.length + sessionsSkipped.length + duplicateEvidenceCount;
+if (accountedSourceFiles !== sourceFilesScanned) {
+  throw new Error(`Evidence accounting mismatch: ${accountedSourceFiles}/${sourceFilesScanned} source files accounted`);
+}
 
 const allWarnings = [...new Set(sessions.flatMap((session) => session.warnings))];
 if (duplicateEvidenceIds.size > 0) allWarnings.push("duplicate_session_source_filtered");
+if (sessionsSkipped.length > 0) allWarnings.push("source_sessions_skipped");
 const hasVaultAnswer = sessions.some((session) => session.containsVaultAnswer);
 if (sessions.length === 0) allWarnings.push("no_sources");
 
@@ -561,6 +578,11 @@ const capture = {
   daily_wiki_target: dailyWikiPath,
   capture_file: compactPath(outputPath),
   evidence_card_count: sessions.length,
+  source_files_scanned: sourceFilesScanned,
+  source_files_out_of_window: outOfWindowSessions.length,
+  sessions_skipped: sessionsSkipped,
+  duplicate_evidence_count: duplicateEvidenceCount,
+  duplicate_evidence_ids: [...duplicateEvidenceIds],
   internal_subagent_sessions_skipped: internalSubagentSessionsSkipped,
   contains_vault_answer: hasVaultAnswer,
   warnings: allWarnings,

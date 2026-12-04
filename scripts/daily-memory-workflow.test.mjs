@@ -105,6 +105,11 @@ test("prepare reports the persisted Evidence Snapshot path and verify checks the
       generated_at: new Date().toISOString(),
       capture_end_timestamp: null,
       evidence_card_count: cards.length,
+      source_files_scanned: cards.length,
+      source_files_out_of_window: 3,
+      sessions_skipped: [],
+      duplicate_evidence_count: 0,
+      duplicate_evidence_ids: [],
       contains_vault_answer: false,
       warnings: [],
       cards,
@@ -127,6 +132,9 @@ test("prepare reports the persisted Evidence Snapshot path and verify checks the
   const persistedSnapshot = fs.readFileSync(path.join(root, ".vault-meta", "captures", "ai-chats", `${date}.capture.json`), "utf8");
   assert.equal(result.status, "ready");
   assert.equal(result.evidenceCards, 2);
+  assert.equal(result.sourceSessions, 2);
+  assert.equal(result.skippedSessions, 0);
+  assert.equal(result.outOfWindowSessions, 3);
   assert.equal(result.captureTurns, 3);
   assert.equal(result.includedTurns, 3);
   assert.equal(result.omittedTurns, 0);
@@ -187,6 +195,56 @@ date: ${date}
   assert.equal(verification.ok, true);
   assert.equal(verification.logAppended, true);
   assert.match(verification.logEntry, /compiled/);
+});
+
+test("verify rejects an Evidence Snapshot whose source accounting does not add up", () => {
+  const { root, helper } = setupRoot("daily-memory-workflow-accounting-");
+  const date = "2099-01-05";
+  write(path.join(root, "scripts", "capture-ai-chats.mjs"), `
+    import fs from "node:fs";
+    import path from "node:path";
+    const date = process.argv[2];
+    const dir = path.join(process.cwd(), ".vault-meta", "captures", "ai-chats");
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, \`${date}.capture.json\`), JSON.stringify({
+      snapshot_kind: "bounded_daily_evidence",
+      included_turns: 0,
+      omitted_turns: 0,
+      snapshot_mode: "all-turns",
+      date,
+      generated_at: new Date().toISOString(),
+      evidence_card_count: 1,
+      source_files_scanned: 2,
+      source_files_out_of_window: 0,
+      sessions_skipped: [],
+      duplicate_evidence_count: 0,
+      duplicate_evidence_ids: [],
+      contains_vault_answer: false,
+      warnings: [],
+      cards: [{ evidence_id: "codex-test-1", agent: "Codex", source_file: "/tmp/session-1.jsonl", turns: [] }],
+    }, null, 2) + "\\n");
+  `);
+  write(path.join(root, "scripts", "wiki-lint.mjs"), `
+    import fs from "node:fs";
+    import path from "node:path";
+    const file = path.join(process.cwd(), ".vault-meta", "reviews", "wiki-lint-latest.json");
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, JSON.stringify({ issues: [] }));
+  `);
+
+  const prepared = spawnSync(process.execPath, [helper, "prepare", date], { cwd: root, encoding: "utf8" });
+  assert.equal(prepared.status, 0, prepared.stderr);
+  const dailyPath = path.join(root, "wiki", "sources", "ai-chats", `${date}.md`);
+  write(dailyPath, `---\ndate: ${date}\n---\n\n## 关键会话\n\n### Test\n`);
+  const freshTime = new Date(Date.now() + 1000);
+  fs.utimesSync(dailyPath, freshTime, freshTime);
+  execFileSync("git", ["init", "--quiet"], { cwd: root });
+
+  const verified = spawnSync(process.execPath, [helper, "verify", date], { cwd: root, encoding: "utf8" });
+  assert.equal(verified.status, 1);
+  const result = JSON.parse(verified.stdout);
+  assert.equal(result.ok, false);
+  assert.match(result.failure, /accounting mismatch: 1\/2/);
 });
 
 test("prepare reports skipped when a date has no source sessions", () => {

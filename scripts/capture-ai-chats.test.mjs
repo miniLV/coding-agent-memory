@@ -287,6 +287,93 @@ test("capture keeps automation requests and skips structured Codex subagent sess
   assert.doesNotMatch(text, /DUPLICATED_PARENT_CONTEXT|INTERNAL_WORKER_DETAIL/);
 });
 
+test("capture accounts for scanned, skipped, and out-of-window sessions", () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "capture-ai-chats-accounting-"));
+  const fakeHome = path.join(tmp, "home");
+  const sessionDir = path.join(fakeHome, ".codex", "sessions", "2099", "01", "02");
+  const claudeDir = path.join(fakeHome, ".claude", "projects", "sample");
+  const output = path.join(tmp, "2099-01-02.capture.json");
+  const config = path.join(tmp, "config.json");
+  fs.mkdirSync(sessionDir, { recursive: true });
+  fs.mkdirSync(claudeDir, { recursive: true });
+  fs.writeFileSync(config, JSON.stringify({ codexSourcesEnabled: true, claudeSourcesEnabled: true }));
+
+  const user = (timestamp, text) => ({ timestamp, type: "response_item", payload: { type: "message", role: "user", content: text } });
+  const assistant = (timestamp, text) => ({ timestamp, type: "response_item", payload: { type: "message", role: "assistant", phase: "final_answer", content: text } });
+
+  fs.writeFileSync(path.join(sessionDir, "valid.jsonl"), [
+    { timestamp: "2099-01-02T01:00:00Z", type: "session_meta", payload: { thread_source: "root", cwd: "/tmp/project" } },
+    user("2099-01-02T01:01:00Z", "Implement the accounting fix"),
+    assistant("2099-01-02T01:02:00Z", "Accounting fix implemented and verified."),
+  ].map(JSON.stringify).join("\n") + "\n");
+
+  fs.writeFileSync(path.join(sessionDir, "empty.jsonl"), "");
+
+  fs.writeFileSync(path.join(sessionDir, "wrong-day.jsonl"), [
+    { timestamp: "2099-01-01T01:00:00Z", type: "session_meta", payload: { thread_source: "root", cwd: "/tmp/project" } },
+    user("2099-01-01T01:01:00Z", "Yesterday work"),
+    assistant("2099-01-01T01:02:00Z", "Yesterday done."),
+  ].map(JSON.stringify).join("\n") + "\n");
+
+  fs.writeFileSync(path.join(sessionDir, "subagent.jsonl"), [
+    { timestamp: "2099-01-02T01:03:00Z", type: "session_meta", payload: { thread_source: "subagent", source: { subagent: { thread_spawn: { depth: 1 } } }, cwd: "/tmp/project" } },
+    user("2099-01-02T01:04:00Z", "INTERNAL_WORKER_DETAIL"),
+    assistant("2099-01-02T01:05:00Z", "INTERNAL_WORKER_DONE"),
+  ].map(JSON.stringify).join("\n") + "\n");
+
+  fs.writeFileSync(path.join(claudeDir, "other-day.jsonl"), [
+    { timestamp: "2099-01-01T05:00:00Z", role: "user", content: "Other day work" },
+    { timestamp: "2099-01-01T05:01:00Z", role: "assistant", content: "Other day done" },
+  ].map(JSON.stringify).join("\n") + "\n");
+
+  const capture = runCapture({ fakeHome, output, config, extraEnv: { TZ: "UTC" } });
+  assert.equal(capture.evidence_card_count, 1);
+  assert.equal(capture.source_files_scanned, 4);
+  assert.equal(capture.source_files_out_of_window, 1);
+  assert.equal(capture.duplicate_evidence_count, 0);
+  assert.deepEqual(
+    capture.sessions_skipped.map((entry) => entry.reason).sort(),
+    ["internal_subagent", "no_evidence", "no_records"],
+  );
+  assert.equal(capture.internal_subagent_sessions_skipped, 1);
+  assert.equal(
+    capture.evidence_card_count + capture.sessions_skipped.length + capture.duplicate_evidence_count,
+    capture.source_files_scanned,
+  );
+  assert.doesNotMatch(captureText(capture), /INTERNAL_WORKER_DETAIL|Other day work/);
+});
+
+test("capture counts duplicate evidence instead of silently dropping it", () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "capture-ai-chats-duplicates-"));
+  const fakeHome = path.join(tmp, "home");
+  const sessionDir = path.join(fakeHome, ".codex", "sessions", "2099", "01", "02");
+  const archivedDir = path.join(fakeHome, ".codex", "archived_sessions");
+  const output = path.join(tmp, "2099-01-02.capture.json");
+  const config = path.join(tmp, "config.json");
+  fs.mkdirSync(sessionDir, { recursive: true });
+  fs.mkdirSync(archivedDir, { recursive: true });
+  fs.writeFileSync(config, JSON.stringify({ codexSourcesEnabled: true, claudeSourcesEnabled: false }));
+
+  const uuid = "11111111-2222-4333-8444-555555555555";
+  const records = [
+    { timestamp: "2099-01-02T01:00:00Z", type: "session_meta", payload: { thread_source: "root", cwd: "/tmp/project" } },
+    { timestamp: "2099-01-02T01:01:00Z", type: "response_item", payload: { type: "message", role: "user", content: "Duplicate source" } },
+    { timestamp: "2099-01-02T01:02:00Z", type: "response_item", payload: { type: "message", role: "assistant", phase: "final_answer", content: "Duplicate source completed." } },
+  ].map(JSON.stringify).join("\n") + "\n";
+  fs.writeFileSync(path.join(sessionDir, `rollout-2099-01-02T01-00-00-000Z-${uuid}.jsonl`), records);
+  fs.writeFileSync(path.join(archivedDir, `rollout-2099-01-02T02-00-00-000Z-${uuid}.jsonl`), records);
+
+  const capture = runCapture({ fakeHome, output, config, extraEnv: { TZ: "UTC" } });
+  assert.equal(capture.evidence_card_count, 1);
+  assert.equal(capture.source_files_scanned, 2);
+  assert.equal(capture.duplicate_evidence_count, 1);
+  assert.deepEqual(capture.duplicate_evidence_ids, [`codex-${uuid}`]);
+  assert.equal(
+    capture.evidence_card_count + capture.sessions_skipped.length + capture.duplicate_evidence_count,
+    capture.source_files_scanned,
+  );
+});
+
 test("capture drops Claude tool-result pseudo-users and preserves end-turn outcomes", () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "capture-ai-chats-claude-turns-"));
   const fakeHome = path.join(tmp, "home");

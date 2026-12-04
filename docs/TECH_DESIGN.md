@@ -31,7 +31,9 @@ Skills do not redefine the schema:
    high-signal intermediate update, then selects at most the last completed and latest
    unresolved turn per Evidence Card and removes exact/contained duplicates globally.
    It writes one lossy, regenerable JSON Evidence Snapshot. Snapshot size is not a
-   business skip condition; transport failures are reported separately.
+   business skip condition; transport failures are reported separately. The Snapshot
+   accounts for every scanned source session as a card, a skipped record with a
+   reason, or a duplicate; verification rejects an inconsistent accounting.
 2. `prepare` persists the Snapshot and emits one metadata JSON line containing its
    path; Snapshot bytes are not written to stdout.
 3. Daily reads that persisted Snapshot once and writes one human-readable page with the

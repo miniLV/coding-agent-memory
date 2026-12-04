@@ -34,7 +34,9 @@ representative high-signal intermediate update. The raw session remains the comp
 fact source; the Snapshot is the single normalized view sent to the model. `prepare`
 writes this Snapshot to disk and emits only metadata containing its path. The agent
 reads that persisted Snapshot once for synthesis. Snapshot size does not skip a date;
-transport failures are reported separately.
+transport failures are reported separately. Every scanned source session is accounted
+for as a card, a skipped record with a reason, or a duplicate; `verify` rejects a
+Snapshot whose counts do not add up.
 Daily pages are the default evidence surface for queries.
 
 ## Daily Wiki
