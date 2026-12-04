@@ -129,6 +129,28 @@ test("schema owns the Concept lifecycle and reconcile uses the template", () => 
   assert.match(reconcile, /wiki\/templates\/Concept\.md/);
 });
 
+test("reconcile owns correction, retirement, and conflict handling", () => {
+  const reconcile = fs.readFileSync(path.join(repoRoot, ".agent", "skills", "agent-memory-reconcile", "SKILL.md"), "utf8");
+  const loader = fs.readFileSync(path.join(repoRoot, ".agent", "skills", "engineering-memory-loader", "SKILL.md"), "utf8");
+  const schema = fs.readFileSync(path.join(repoRoot, "SCHEMA.md"), "utf8");
+  const design = fs.readFileSync(path.join(repoRoot, "docs", "TECH_DESIGN.md"), "utf8");
+
+  assert.match(reconcile, /promoting, correcting, and retiring/i);
+  assert.match(reconcile, /## Correction And Retirement/);
+  assert.match(reconcile, /status: disputed/);
+  assert.match(reconcile, /single session's passing remark/i);
+  assert.match(reconcile, /never delete/i);
+  assert.match(reconcile, /superseded_by/);
+  assert.match(reconcile, /## 历史/);
+  assert.match(reconcile, /promotions, corrections, retirements, conflicts, and skips/);
+  assert.match(loader, /`stale`, `disputed`, or `superseded`/);
+  assert.match(loader, /superseded_by/);
+  assert.match(loader, /re-check the current\s+repo/i);
+  assert.match(schema, /promote, correct, or retire/i);
+  assert.match(schema, /must be labeled/i);
+  assert.match(design, /promotes, corrects, or retires/i);
+});
+
 test("daily ingest reads one persisted Evidence Snapshot and verifies locally", () => {
   const skill = fs.readFileSync(path.join(repoRoot, ".agent", "skills", "ai-session-wiki-ingest", "SKILL.md"), "utf8");
   const schema = fs.readFileSync(path.join(repoRoot, "SCHEMA.md"), "utf8");

@@ -169,12 +169,15 @@ remains canonical.
 ## Write And Read Contracts
 
 - Daily writes one dated page and appends `wiki/log.md`.
-- Reconcile runs deterministic lint, then may update reviewed concepts and
-  `wiki/log.md`. It does not create behavior rules or a weekly summary layer.
+- Reconcile runs deterministic lint, then may promote, correct, or retire reviewed
+  concepts and update `wiki/log.md`. It never deletes a Concept or its dated history.
+  It does not create behavior rules or a weekly summary layer.
 - `wiki/index.md` is stable routing documentation, not a growing key database.
 - Query lists or exact-searches Daily and concept files at runtime. Current-state
   and date-range questions may use Daily pages as historical evidence. Reusable
-  guidance comes only from reviewed Concepts.
+  guidance comes only from reviewed Concepts. A Concept's `status` and `as_of` are
+  part of that guidance: `current` may be presented as current understanding;
+  `stale`, `disputed`, and `superseded` must be labeled, and `superseded_by` followed.
 - Query is read-only. It does not write answers back into the vault.
 - Daily consumes only the once-emitted bounded Evidence Snapshot. During normal
   compilation it does not reopen that Snapshot, raw sessions, or an older Daily. For
