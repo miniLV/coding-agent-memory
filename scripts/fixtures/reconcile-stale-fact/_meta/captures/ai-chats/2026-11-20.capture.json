@@ -1,0 +1,19 @@
+{
+  "snapshot_kind": "bounded_daily_evidence",
+  "date": "2026-11-20",
+  "generated_at": "2026-11-20T23:00:00Z",
+  "capture_end_timestamp": null,
+  "included_turns": 0,
+  "omitted_turns": 0,
+  "snapshot_mode": "all-turns",
+  "evidence_card_count": 1,
+  "contains_vault_answer": false,
+  "cards": [
+    {
+      "evidence_id": "codex-20261120",
+      "agent": "Codex",
+      "source_file": "~/.codex/sessions/2026/11/20/rollout-2026-11-20.jsonl",
+      "turns": []
+    }
+  ]
+}

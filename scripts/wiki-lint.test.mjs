@@ -560,6 +560,36 @@ ${evidenceLink("2026-07-10", "codex-example")}
   assert.equal(json.issues.filter((issue) => issue.code.startsWith("secret-")).length, 0);
 });
 
+test("stale-fact fixture passes lint and preserves the golden Concept", () => {
+  const fixture = path.join(repoRoot, "scripts", "fixtures", "reconcile-stale-fact");
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "wiki-lint-stale-"));
+  fs.cpSync(path.join(fixture, "wiki"), path.join(tmp, "wiki"), { recursive: true });
+  fs.cpSync(path.join(fixture, "_meta"), path.join(tmp, ".vault-meta"), { recursive: true });
+
+  const { json } = runLint(tmp, true);
+  assert.equal(json.issues.filter((issue) => issue.severity === "error").length, 0);
+  assert.equal(json.stats.concepts, 3);
+
+  const concepts = path.join(tmp, "wiki", "concepts");
+  const current = fs.readFileSync(path.join(concepts, "tidewick-test-command.md"), "utf8");
+  const legacy = fs.readFileSync(path.join(concepts, "tidewick-legacy-test-command.md"), "utf8");
+  const disputed = fs.readFileSync(path.join(concepts, "tidewick-datum-decision.md"), "utf8");
+  assert.match(current, /status: current/);
+  assert.match(current, /as_of: 2026-11-27/);
+  assert.match(current, /## 历史/);
+  assert.match(current, /TIDEWICK_DATA_DIR/);
+  assert.match(legacy, /status: superseded/);
+  assert.match(legacy, /superseded_by: concepts\/tidewick-test-command/);
+  assert.match(disputed, /status: disputed/);
+  assert.match(disputed, /CONFLICT/);
+  assert.match(disputed, /2026-11-20/);
+  assert.match(disputed, /2026-11-27/);
+
+  assert.match(fs.readFileSync(path.join(fixture, "REVIEW.md"), "utf8"), /What this does not prove/);
+  assert.match(fs.readFileSync(path.join(fixture, "NOTICE.md"), "utf8"), /MIT/);
+  assert.equal(fs.existsSync(path.join(fixture, ".vault-meta")), false);
+});
+
 test("wiki lint treats the empty starter as non-failing", () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "wiki-lint-empty-"));
   seedCore(tmp);

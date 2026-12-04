@@ -98,3 +98,7 @@ pages. It reports the location and pattern, never the matched value.
 Content quality, contradiction resolution, promotion value, correction, and
 retirement remain LLM judgment in Reconcile. There is no automatic diagram branch,
 hot cache, nested index maintenance, or generic file-source importer in the core.
+
+`scripts/fixtures/reconcile-stale-fact/` is the structural fixture for the correction
+protocol. Its `REVIEW.md` states what the fixture proves and what remains a review
+step; it does not score model judgment.
