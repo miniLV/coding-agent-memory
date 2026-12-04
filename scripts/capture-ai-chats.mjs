@@ -70,19 +70,19 @@ function readJsonl(file) {
   try {
     text = fs.readFileSync(file, "utf8");
   } catch {
-    return { records: [], invalidLines: 0, readError: true };
+    return { records: [], readError: true };
   }
 
   const records = [];
-  let invalidLines = 0;
   for (const line of text.split(/\r?\n/).filter(Boolean)) {
     try {
       records.push(JSON.parse(line));
     } catch {
-      invalidLines += 1;
+      // A malformed line is not evidence. A file with no valid records is reported
+      // as no_records by the session-level accounting.
     }
   }
-  return { records, invalidLines, readError: false };
+  return { records, readError: false };
 }
 
 function compactPath(file) {

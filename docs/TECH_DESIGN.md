@@ -17,7 +17,7 @@ Skills do not redefine the schema:
   Obsidian's `wiki-ingest` design, then compiles one dated Daily page without loading
   or executing its generic multi-page workflow.
 - `agent-memory-reconcile` runs deterministic lint and performs judgment-based merge,
-  promotion, correction, and demotion.
+  promotion, correction, and retirement.
 - `engineering-memory-loader` is a thin cross-repo router around the repo-local
   `claude-obsidian/wiki-query` skill.
 
