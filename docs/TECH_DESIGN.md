@@ -32,8 +32,10 @@ Skills do not redefine the schema:
    unresolved turn per Evidence Card and removes exact/contained duplicates globally.
    It writes one lossy, regenerable JSON Evidence Snapshot. Snapshot size is not a
    business skip condition; transport failures are reported separately. The Snapshot
-   accounts for every scanned source session as a card, a skipped record with a
-   reason, or a duplicate; verification rejects an inconsistent accounting.
+   records `source_files_read`, `source_files_scanned`, `source_files_out_of_window`,
+   `sessions_skipped`, and `duplicate_evidence_count`. For scanned files, cards plus
+   skipped plus duplicates equal scanned; scanned plus out-of-window equals read.
+   Verification rejects an inconsistent accounting.
 2. `prepare` persists the Snapshot and emits one metadata JSON line containing its
    path; Snapshot bytes are not written to stdout.
 3. Daily reads that persisted Snapshot once and writes one human-readable page with the
@@ -82,7 +84,8 @@ member adopting them. Secrets never enter the Wiki; refer to a credential by nam
 The local Evidence Snapshot is not redacted, but it stays gitignored.
 
 `scripts/wiki-lint.mjs` checks high-confidence secret patterns in Daily and Concept
-pages. It reports the location and pattern, never the matched value.
+pages. It reports the location and pattern, never the matched value. It is a guard,
+not a complete secret scanner.
 
 ## Deterministic Lint
 

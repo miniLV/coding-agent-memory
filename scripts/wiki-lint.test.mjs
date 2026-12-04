@@ -455,6 +455,7 @@ test("wiki lint rejects invalid Concept lifecycle metadata", () => {
   assert.equal(codes.has("concept-as-of"), true);
   assert.equal(codes.has("concept-superseded-by"), true);
   assert.equal(codes.has("concept-duplicate-name"), true);
+  assert.equal(codes.has("concept-name-filename"), true);
   assert.equal(json.issues.filter((issue) => issue.code === "concept-superseded-by").length >= 3, true);
 });
 
@@ -492,7 +493,7 @@ contains_vault_answer: false
 ## 摘要
 
 - 本地验证通过。sk-ant-api03-abcdefghijklmnop
-- 另一个测试值：DATABASE_PASSWORD=abcdefghijkl
+- 另一个测试值：DATABASE_PASSWORD=correct-horse-battery-staple
 - 证书头：-----BEGIN PRIVATE KEY-----
 
 ## 关键会话

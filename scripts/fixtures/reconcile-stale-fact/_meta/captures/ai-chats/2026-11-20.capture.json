@@ -13,7 +13,26 @@
       "evidence_id": "codex-20261120",
       "agent": "Codex",
       "source_file": "~/.codex/sessions/2026/11/20/rollout-2026-11-20.jsonl",
-      "turns": []
+      "turns": [
+        {
+          "turn_number": 1,
+          "goal": "Verify the 0.3.x test command",
+          "outcomes": [
+            {
+              "text": "TIDEWICK_DATA_DIR is required for make test."
+            }
+          ]
+        },
+        {
+          "turn_number": 2,
+          "goal": "Record the datum decision",
+          "outcomes": [
+            {
+              "text": "Keep the existing datum; no DST handling."
+            }
+          ]
+        }
+      ]
     }
   ]
 }

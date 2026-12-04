@@ -5,16 +5,20 @@ synthetic tidewick work. It is structural evidence, not a model benchmark.
 
 ## Scenario
 
-- 2026-11-20: 0.3.x tests require `TIDEWICK_DATA_DIR`.
-- 2026-11-27: 0.4.0 removes the requirement.
-- A single session remark suggests changing the datum; no decision was recorded.
+- 2026-11-20: 0.3.x tests require `TIDEWICK_DATA_DIR`. A maintainer note records
+  keeping the existing datum.
+- 2026-11-27: 0.4.0 removes the test requirement. A single session remark suggests
+  changing the datum; no decision adopts the change.
+
+The fixture is intentionally two Dailies. It exercises the correction protocol, not
+the seven-day review window.
 
 ## Expected shape
 
 | Page | Expected |
 | --- | --- |
 | `tidewick-test-command` | `status: current`, `as_of: 2026-11-27`, current claim is 0.4.0, 0.3.x remains under `## 历史` |
-| `tidewick-legacy-test-command` | `status: superseded`, `superseded_by` points to `tidewick-test-command` |
+| `tidewick-legacy-test-command` | `status: superseded`, `superseded_by` points to `concepts/tidewick-test-command` |
 | `tidewick-datum-decision` | `status: disputed`, both dates/sources kept; no flip |
 
 ## How to verify

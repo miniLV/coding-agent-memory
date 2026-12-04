@@ -105,11 +105,11 @@ test("prepare reports the persisted Evidence Snapshot path and verify checks the
       generated_at: new Date().toISOString(),
       capture_end_timestamp: null,
       evidence_card_count: cards.length,
+      source_files_read: cards.length + 3,
       source_files_scanned: cards.length,
       source_files_out_of_window: 3,
       sessions_skipped: [],
       duplicate_evidence_count: 0,
-      duplicate_evidence_ids: [],
       contains_vault_answer: false,
       warnings: [],
       cards,
@@ -133,6 +133,7 @@ test("prepare reports the persisted Evidence Snapshot path and verify checks the
   assert.equal(result.status, "ready");
   assert.equal(result.evidenceCards, 2);
   assert.equal(result.sourceSessions, 2);
+  assert.equal(result.sourceFilesRead, 5);
   assert.equal(result.skippedSessions, 0);
   assert.equal(result.outOfWindowSessions, 3);
   assert.equal(result.captureTurns, 3);
@@ -214,11 +215,11 @@ test("verify rejects an Evidence Snapshot whose source accounting does not add u
       date,
       generated_at: new Date().toISOString(),
       evidence_card_count: 1,
+      source_files_read: 2,
       source_files_scanned: 2,
       source_files_out_of_window: 0,
       sessions_skipped: [],
       duplicate_evidence_count: 0,
-      duplicate_evidence_ids: [],
       contains_vault_answer: false,
       warnings: [],
       cards: [{ evidence_id: "codex-test-1", agent: "Codex", source_file: "/tmp/session-1.jsonl", turns: [] }],

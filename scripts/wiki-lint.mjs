@@ -14,17 +14,15 @@ const config = JSON.parse(read(path.join(repoRoot, ".vault-meta", "config.json")
 const detailedDaily = config.dailySummaryDetail !== "concise";
 
 const dailyFields = ["date", "lookup_keys", "confidence", "contains_vault_answer"];
+const secretEnvAssignment = /\b[A-Z][A-Z0-9_]*(?:API_KEY|ACCESS_KEY|TOKEN|SECRET|PASSWORD)\s*=\s*["']?([A-Za-z0-9_\-]{12,})/;
 const secretPatterns = [
   { code: "secret-anthropic-key", pattern: /\bsk-ant-[A-Za-z0-9_-]{10,}\b/ },
   { code: "secret-github-token", pattern: /\bghp_[A-Za-z0-9]{20,}\b/ },
   { code: "secret-aws-access-key", pattern: /\bAKIA[0-9A-Z]{16}\b/ },
   { code: "secret-private-key", pattern: /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/ },
-  {
-    code: "secret-env-assignment",
-    pattern: /\b[A-Z][A-Z0-9_]*(?:API_KEY|ACCESS_KEY|TOKEN|SECRET|PASSWORD)\s*=\s*["']?[A-Za-z0-9_\-]{12,}/,
-  },
+  { code: "secret-env-assignment", pattern: secretEnvAssignment },
 ];
-const secretPlaceholder = /(?:your|example|placeholder|dummy|fake|redacted|changeme|replace)/i;
+const secretPlaceholderValue = /^(?:your|example|placeholder|dummy|fake|redacted|changeme|replace)/i;
 const issues = [];
 const stats = { dailyPages: 0, concepts: 0, wikiFiles: 0, promotedRules: 0 };
 
@@ -334,7 +332,7 @@ function checkConcepts() {
     else if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name)) {
       add("error", "concept-name", file, "Concept name must be a lowercase hyphenated slug.");
     } else if (stem !== name) {
-      add("warning", "concept-name-filename", file, `Concept filename should match name: expected ${name}.md.`);
+      add("error", "concept-name-filename", file, `Concept name must match the filename stem: expected ${name}.md.`);
     }
     if (!description) add("error", "concept-frontmatter", file, "Missing frontmatter field: description.");
     if (!asOf) add("error", "concept-frontmatter", file, "Missing frontmatter field: as_of.");
@@ -388,7 +386,10 @@ function checkSecrets() {
       if (matches.length === 0) return;
       const specific = matches.filter(({ code }) => code !== "secret-env-assignment");
       const reported = specific.length > 0 ? specific : matches;
-      if (reported.length === 1 && reported[0].code === "secret-env-assignment" && secretPlaceholder.test(line)) return;
+      if (reported.length === 1 && reported[0].code === "secret-env-assignment") {
+        const value = line.match(secretEnvAssignment)?.[1] || "";
+        if (secretPlaceholderValue.test(value)) return;
+      }
       for (const { code } of reported) {
         add("error", code, file, `Possible secret on line ${index + 1}; value not shown.`);
       }

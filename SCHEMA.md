@@ -20,6 +20,7 @@ wiki/
   concepts/*.md                    # reusable knowledge
   guardrails/Agent Behavior Rules.md
   templates/Daily AI Chat Summary Template.md
+  templates/Concept.md
 
 .vault-meta/
   captures/ai-chats/YYYY-MM-DD.capture.json  # regenerable bounded Evidence Snapshot
@@ -34,9 +35,23 @@ representative high-signal intermediate update. The raw session remains the comp
 fact source; the Snapshot is the single normalized view sent to the model. `prepare`
 writes this Snapshot to disk and emits only metadata containing its path. The agent
 reads that persisted Snapshot once for synthesis. Snapshot size does not skip a date;
-transport failures are reported separately. Every scanned source session is accounted
-for as a card, a skipped record with a reason, or a duplicate; `verify` rejects a
-Snapshot whose counts do not add up.
+transport failures are reported separately.
+
+The Snapshot accounts for every source file it read:
+
+- `source_files_read`: total files read for this capture.
+- `source_files_scanned`: date-candidate files, including files that produced no card.
+- `source_files_out_of_window`: files read but outside this date; counted, not listed.
+- `sessions_skipped`: `{file, reason}` for scanned files with no card. Reasons include
+  `no_records`, `no_evidence`, `read_error`, and `internal_subagent`.
+- `duplicate_evidence_count`: scanned files dropped because another file produced the
+  same Evidence ID.
+
+For scanned files, `evidence_card_count + sessions_skipped.length +
+duplicate_evidence_count == source_files_scanned`, and `source_files_scanned +
+source_files_out_of_window == source_files_read`. `verify` rejects a Snapshot whose
+counts do not add up.
+
 Daily pages are the default evidence surface for queries.
 
 ## Daily Wiki
@@ -137,10 +152,11 @@ name: stable-slug
 description: one sentence on what this page covers and when to read it
 as_of: YYYY-MM-DD
 status: current | stale | disputed | superseded
-superseded_by: optional concept slug
+superseded_by: optional Concept reference
 ```
 
-- `name` is a stable lowercase slug and should match the filename stem.
+- `name` is a stable lowercase slug. It must match the filename stem and be unique
+  across Concepts.
 - `description` says what the page covers and when a future agent should read it.
 - `as_of` is the date the current claim was last verified against evidence, not the
   page's creation date.
@@ -149,8 +165,14 @@ superseded_by: optional concept slug
   conflict; keep both claims with dates and sources. `superseded` means another
   Concept is authoritative; `superseded_by` is required, and the old page is kept for
   its dated history.
+- `superseded_by` is set only when `status` is `superseded`. It is a bare slug,
+  `concepts/<slug>`, or `[[<slug>]]`.
 - A Concept never deletes an old claim. Record the replacement in `## 历史` with both
   dates and sources.
+
+Existing Concepts without lifecycle frontmatter fail strict lint until migrated: add
+`name` (the filename slug), `description`, `as_of`, `status` (usually `current`), and
+an empty `superseded_by`.
 
 Reconcile is the only writer of effective reusable knowledge. Promote a Daily
 candidate only when independent evidence from distinct workstreams shows actionable

@@ -13,7 +13,22 @@
       "evidence_id": "codex-20261127",
       "agent": "Codex",
       "source_file": "~/.codex/sessions/2026/11/27/rollout-2026-11-27.jsonl",
-      "turns": []
+      "turns": [
+        {
+          "turn_number": 1,
+          "goal": "Verify the 0.4.0 test command",
+          "outcomes": [
+            {
+              "text": "make test passes without TIDEWICK_DATA_DIR."
+            }
+          ]
+        },
+        {
+          "turn_number": 2,
+          "goal": "Discuss whether the datum should change",
+          "outcomes": []
+        }
+      ]
     }
   ]
 }

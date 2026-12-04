@@ -72,16 +72,20 @@ function localDate() {
 
 function captureAccountingFailure(capture) {
   if (!Number.isInteger(capture?.source_files_scanned)) return "";
+  const filesRead = capture.source_files_read;
   const cards = Number(capture.evidence_card_count ?? capture.cards.length);
   const skipped = Array.isArray(capture.sessions_skipped) ? capture.sessions_skipped.length : NaN;
   const duplicates = capture.duplicate_evidence_count;
   const outOfWindow = capture.source_files_out_of_window;
-  if (!Number.isInteger(cards) || !Number.isInteger(skipped) || !Number.isInteger(duplicates) || !Number.isInteger(outOfWindow)) {
+  if (!Number.isInteger(filesRead) || !Number.isInteger(cards) || !Number.isInteger(skipped) || !Number.isInteger(duplicates) || !Number.isInteger(outOfWindow)) {
     return `Evidence Snapshot accounting fields are incomplete: ${relative(capturePath)}`;
   }
   const accounted = cards + skipped + duplicates;
   if (accounted !== capture.source_files_scanned) {
-    return `Evidence Snapshot accounting mismatch: ${accounted}/${capture.source_files_scanned} source files accounted (cards ${cards}, skipped ${skipped}, duplicates ${duplicates}; out-of-window ${outOfWindow})`;
+    return `Evidence Snapshot accounting mismatch: ${accounted}/${capture.source_files_scanned} in-window source files accounted (cards ${cards}, skipped ${skipped}, duplicates ${duplicates})`;
+  }
+  if (capture.source_files_scanned + outOfWindow !== filesRead) {
+    return `Evidence Snapshot read accounting mismatch: ${capture.source_files_scanned} in-window + ${outOfWindow} out-of-window != ${filesRead} read (${relative(capturePath)})`;
   }
   return "";
 }
@@ -109,10 +113,12 @@ function appendSuccessLog(capture, warnings) {
   const dailyHash = crypto.createHash("sha256").update(read(dailyPath)).digest("hex").slice(0, 12);
   const compiled = Number(capture.evidence_card_count ?? capture.cards.length);
   const total = Number(capture.source_files_scanned ?? compiled);
-  const accounting = Number.isInteger(capture.source_files_scanned)
-    ? `from ${compiled}/${total} source sessions (${compiled} Evidence Cards)`
-    : `from ${compiled} Evidence Cards`;
-  const entry = `- ${localDate()}: compiled \`wiki/sources/ai-chats/${date}.md\` ${accounting} (Daily SHA-256: \`${dailyHash}\`); strict lint passed with 0 errors and ${warnings} warnings.`;
+  const totalRead = Number(capture.source_files_read ?? total);
+  const cardLabel = `${compiled} Evidence Card${compiled === 1 ? "" : "s"}`;
+  const accountingText = Number.isInteger(capture.source_files_scanned)
+    ? `from ${compiled}/${total} in-window source sessions (${cardLabel}; ${totalRead} source files read)`
+    : `from ${cardLabel}`;
+  const entry = `- ${localDate()}: compiled \`wiki/sources/ai-chats/${date}.md\` ${accountingText} (Daily SHA-256: \`${dailyHash}\`); strict lint passed with 0 errors and ${warnings} warnings.`;
   if (existing.split("\n").includes(entry)) return { entry, appended: false };
   fs.mkdirSync(path.dirname(logPath), { recursive: true });
   fs.appendFileSync(logPath, `${existing && !existing.endsWith("\n") ? "\n" : ""}${entry}\n`, "utf8");
@@ -180,6 +186,7 @@ if (mode === "prepare") {
     skipReason: "",
     evidenceCards: capture.cards.length,
     sourceSessions: Number(capture.source_files_scanned ?? capture.cards.length),
+    sourceFilesRead: Number(capture.source_files_read ?? capture.source_files_scanned ?? capture.cards.length),
     skippedSessions: Array.isArray(capture.sessions_skipped) ? capture.sessions_skipped.length : 0,
     outOfWindowSessions: Number(capture.source_files_out_of_window ?? 0),
     containsVaultAnswer: Boolean(capture.contains_vault_answer),

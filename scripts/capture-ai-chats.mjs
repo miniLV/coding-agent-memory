@@ -441,7 +441,7 @@ function sessionDateMatchReason(file, records, sourceKind) {
 function sessionEvidence(file, agent, sourceKind) {
   const sourceFile = compactPath(file);
   const parsed = readJsonl(file);
-  if (parsed.readError) return { skipped: true, reason: "no_records", sourceFile };
+  if (parsed.readError) return { skipped: true, reason: "read_error", sourceFile };
   const records = parsed.records.filter(isWithinCaptureWindow);
   if (records.length === 0) {
     if (parsed.records.length === 0) return { skipped: true, reason: "no_records", sourceFile };
@@ -557,11 +557,10 @@ const sessionsSkipped = sessionResults
 const internalSubagentSessionsSkipped = sessionsSkipped.filter(
   (session) => session.reason === "internal_subagent"
 ).length;
+// source_files_scanned counts date-candidate sessions. Files read but outside the
+// date are counted in source_files_out_of_window; source_files_read includes both.
+const sourceFilesRead = sources.length;
 const sourceFilesScanned = sessionResults.length;
-const accountedSourceFiles = sessions.length + sessionsSkipped.length + duplicateEvidenceCount;
-if (accountedSourceFiles !== sourceFilesScanned) {
-  throw new Error(`Evidence accounting mismatch: ${accountedSourceFiles}/${sourceFilesScanned} source files accounted`);
-}
 
 const allWarnings = [...new Set(sessions.flatMap((session) => session.warnings))];
 if (duplicateEvidenceIds.size > 0) allWarnings.push("duplicate_session_source_filtered");
@@ -578,11 +577,11 @@ const capture = {
   daily_wiki_target: dailyWikiPath,
   capture_file: compactPath(outputPath),
   evidence_card_count: sessions.length,
+  source_files_read: sourceFilesRead,
   source_files_scanned: sourceFilesScanned,
   source_files_out_of_window: outOfWindowSessions.length,
   sessions_skipped: sessionsSkipped,
   duplicate_evidence_count: duplicateEvidenceCount,
-  duplicate_evidence_ids: [...duplicateEvidenceIds],
   internal_subagent_sessions_skipped: internalSubagentSessionsSkipped,
   contains_vault_answer: hasVaultAnswer,
   warnings: allWarnings,
