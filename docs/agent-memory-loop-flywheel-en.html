@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Coding Agent Memory Flywheel</title>
+  <title>Coding Agent Memory Maintenance Flywheel</title>
   <style>
     :root {
       --paper: #f8f5ec;
@@ -285,27 +285,27 @@
 <body>
   <main class="page">
     <div class="kicker">local-first agent memory</div>
-    <h1>Coding Agent Memory Flywheel</h1>
-    <p class="subtitle">Local workflows connect deterministic capture, Daily, Reconcile, and a thin query adapter into a lightweight memory loop.</p>
+    <h1>Agent Memory Maintenance Flywheel</h1>
+    <p class="subtitle">Sessions, an accounted evidence ledger, Daily pages, the Concept lifecycle, and a read-only loader form a memory loop that can change its mind.</p>
 
     <aside class="stamp">
-      <strong>The flywheel is not a scheduled backup</strong>
-      <span>Daily and Weekly are schedules; local workflows write memory, while a thin loader reuses upstream wiki-query to read it.</span>
+      <strong>Memory is not write-once</strong>
+      <span>Reconcile promotes, corrects, marks conflicts, and retires; the loader reads the current status and never treats stale guidance as current.</span>
     </aside>
 
     <section class="layout">
       <div class="note-stack">
         <article class="note orange" style="--tilt:-1deg;">
-          <h2>Deterministic Capture</h2>
-          <p><b>capture-ai-chats</b> extracts only the selected date into a rebuildable evidence inbox.</p>
+          <h2>Deterministic Capture + Ledger</h2>
+          <p><b>capture-ai-chats</b> extracts only the selected date; the Snapshot records read / scanned / skipped / duplicate and rejects a mismatch.</p>
         </article>
         <article class="note teal" style="--tilt:1.2deg;">
           <h2>Daily + Reconcile</h2>
-          <p><b>ai-session-wiki-ingest</b> writes one Daily page; <b>agent-memory-reconcile</b> promotes only stable lessons.</p>
+          <p><b>ai-session-wiki-ingest</b> writes one Daily page; <b>agent-memory-reconcile</b> runs promote / correct / retire.</p>
         </article>
       </div>
 
-      <div class="flywheel" aria-label="Coding Agent Memory Flywheel">
+      <div class="flywheel" aria-label="Coding Agent Memory Maintenance Flywheel">
         <svg class="wheel-svg" viewBox="0 0 650 650" aria-hidden="true">
           <defs>
             <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="strokeWidth">
@@ -329,46 +329,46 @@
 
         <div class="center">
           <div>
-            <div class="eyebrow">compound memory</div>
+            <div class="eyebrow">memory that can change</div>
             <h2>LLM<br>Wiki</h2>
-            <p>Turns collaboration records into a searchable, reusable knowledge layer that returns to future tasks.</p>
+            <p>Turns collaboration records into searchable, correctable engineering memory that returns to future tasks.</p>
           </div>
         </div>
 
         <article class="step s1 orange">
-          <b>01</b><span>Session Stores</span>
+          <b>01</b><span>Session Logs</span>
           <small>local session logs</small>
         </article>
         <article class="step s2 yellow">
-          <b>02</b><span>Evidence Inbox</span>
-          <small>deterministic capture</small>
+          <b>02</b><span>Evidence Ledger</span>
+          <small>deterministic + accounted</small>
         </article>
         <article class="step s3 green">
           <b>03</b><span>Daily Wiki</span>
           <small>one date, one page</small>
         </article>
         <article class="step s4 teal">
-          <b>04</b><span>Periodic Reconcile</span>
-          <small>lint + reconcile</small>
+          <b>04</b><span>Maintenance Loop</span>
+          <small>promote / correct / retire</small>
         </article>
         <article class="step s5 blue">
-          <b>05</b><span>Reusable Knowledge</span>
-          <small>concepts + ≤10 rules</small>
+          <b>05</b><span>Concept States</span>
+          <small>current / stale / disputed / superseded</small>
         </article>
         <article class="step s6 pink">
-          <b>06</b><span>Read On Demand</span>
-          <small>thin wiki-query adapter</small>
+          <b>06</b><span>Read-only Query</span>
+          <small>status-aware loader</small>
         </article>
       </div>
 
       <div class="note-stack">
         <article class="note blue" style="--tilt:1deg;">
-          <h2>Thin Query Adapter</h2>
-          <p><b>engineering-memory-loader</b> resolves the Vault and adds engineering routes; upstream <b>wiki-query</b> handles retrieval and synthesis.</p>
+          <h2>Status-aware Read-only Query</h2>
+          <p><b>engineering-memory-loader</b> resolves the Vault and adds engineering routes; it labels stale / disputed / superseded Concepts.</p>
         </article>
         <article class="note pink" style="--tilt:-1.2deg;">
           <h2>Better Next Task</h2>
-          <p>New tasks run with historical context and a few Behavior Rules, then produce sessions for the next cycle.</p>
+          <p>New tasks run with historical context, Concept status, and evidence, then produce sessions for the next cycle.</p>
         </article>
       </div>
     </section>

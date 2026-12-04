@@ -297,7 +297,7 @@
       position: absolute;
       left: 760px;
       top: 298px;
-      width: 155px;
+      width: 195px;
       padding: 12px 13px;
       border: 2.5px solid var(--pink);
       border-radius: 16px 20px 15px 19px;
@@ -337,10 +337,10 @@
   <main class="page">
     <div class="kicker">local-first agent memory</div>
     <h1>Coding Agent Memory</h1>
-    <p class="subtitle">This is not a chat backup. It compiles local agent sessions into an accumulating, reviewable LLM Wiki that can be loaded on demand in future tasks.</p>
+    <p class="subtitle">Compiles local agent sessions into an accumulating, reviewable, correctable LLM Wiki that loads on demand.</p>
     <aside class="stamp">
       <strong>Different from a generic LLM Wiki</strong>
-      <span>Inputs are Codex / Claude Code collaboration sessions. Outputs include wiki knowledge and behavior-changing guardrails.</span>
+      <span>Inputs are Codex / Claude Code collaboration sessions. Outputs include wiki knowledge and dated, correctable engineering lessons.</span>
     </aside>
 
     <section class="board" aria-label="Coding Agent Memory Architecture">
@@ -384,15 +384,15 @@
       </article>
 
       <article class="node n4 teal">
-        <h2>Memory Reconcile</h2>
-        <p>Adapts wiki-lint to reconcile, merge, and promote old knowledge.</p>
+        <h2>Memory Maintenance</h2>
+        <p>lint + Reconcile: promote, correct, mark conflicts, retire.</p>
         <span class="path">agent-memory-reconcile</span>
       </article>
 
       <article class="node n5 green">
-        <h2>Promote</h2>
-        <p>Only stable, verifiable lessons that change future behavior get promoted.</p>
-        <span class="path">concepts / index.md</span>
+        <h2>Concept Lifecycle</h2>
+        <p>current / stale / disputed / superseded</p>
+        <span class="path">concepts / Concept.md</span>
       </article>
 
       <article class="node n6 blue">
@@ -408,7 +408,7 @@
 
       <article class="node n8 pink">
         <h2>Better Run</h2>
-        <p>Runs the next task with history and guardrails.</p>
+        <p>Runs the next task with history, Concept status, and evidence.</p>
       </article>
 
       <aside class="store">
@@ -422,18 +422,18 @@
           <span>Patterns, background, evidence, and next-step guidance.</span>
         </div>
         <div class="shelf blue">
-          <b>Wiki Index</b>
-          <span>index.md / hot.md help agents find relevant pages.</span>
+          <b>Stable Router</b>
+          <span>index.md is a stable router, not a growing catalog.</span>
         </div>
         <div class="shelf pink">
-          <b>Guardrails</b>
-          <span>A few stable rules that prevent repeated mistakes.</span>
+          <b>Evidence Chain</b>
+          <span>Daily topic → Capture Card → raw session.</span>
         </div>
       </aside>
 
       <aside class="callout">
         <b>Self-evolution happens here</b>
-        Daily compiles evidence. Weekly lints / merges / promotes. Apply brings stable lessons back into future tasks.
+        Daily compiles evidence. Reconcile promotes, corrects, retires.
       </aside>
 
       <aside class="automation">

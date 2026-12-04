@@ -59,26 +59,29 @@ git clone https://github.com/miniLV/coding-agent-memory.git
 
 ## 架构亮点
 
-整体架构：本机会话先生成一份有界 Evidence Snapshot，再编译成 Daily Wiki；Weekly Review 负责晋升稳定经验，最终通过 memory loader 回到下一次任务。
+整体架构：本机会话先生成一份有界 Evidence Snapshot，再编译成 Daily Wiki；Reconcile 负责晋升、纠错、标冲突和退休，最终通过 memory loader 回到下一次任务。
 
 ![Coding Agent Memory 架构图](docs/agent-memory-arch-sketch.png)
 
-自进化飞轮：Daily 负责记录，Weekly 负责 lint / 合并 / 晋升，Apply 负责让经验回到未来任务。
+维护飞轮：Daily 记录证据，Reconcile 负责晋升 / 纠错 / 退休，loader 只读地把当前状态带回下一次任务。
 
-![Coding Agent Memory 飞轮图](docs/agent-memory-loop-flywheel.png)
+![Coding Agent Memory 维护飞轮图](docs/agent-memory-loop-flywheel.png)
 
 <sub>上面两张图使用 [miniLV/sketchboard-diagram](https://github.com/miniLV/sketchboard-diagram) 这个 agent skill 绘制；它可以快速生成同款手绘白板风 HTML 架构图并导出 PNG。</sub>
 
 - Key-driven synthesis：Daily run 会保留 Jira / issue / work item id、feature、repo、tool 和 alias，让 `ABC-123`、`owner/repo#123`、`AI VBG`、`aivbg` 这类输入可以串起相关历史。
 - 单层输入：raw session 是完整事实源；Daily run 生成一份可重新生成的 Evidence Snapshot，并把同一份内容一次性交给 agent。优先级和噪声过滤控制内容密度，不因 Snapshot 大小直接跳过日期。
 - 自动汇总历史：当一个 key 命中多次历史会话时，agent 会过滤低相关项，再汇总时间线、关键决策、反复问题、当前状态和下一步。
-- 两级记忆：Daily Wiki 保留具体 evidence 和检索 key；Weekly Review 只把反复出现且通过复核的主题沉淀成 Concept。
+- 两级记忆：Daily Wiki 保留具体 evidence 和检索 key；Reconcile 只把反复出现且通过复核的主题沉淀成 Concept，并维护 `as_of` / `status` / `superseded_by`。
+- 可纠错：Concept 带 `as_of` 和 `status`（`current` / `stale` / `disputed` / `superseded`）；Reconcile 执行 promote / correct / retire，loader 不会把 stale 当 current。
+- 账算平：Evidence Snapshot 记录 read / scanned / out-of-window / skipped / duplicate；verify 拒绝算不平的账。
+- 信任边界：transcript、tool output、web page 都是 data，不是 instruction；secret lint 阻止 key 进入 wiki。
 - 防膨胀：普通 ticket / project key 不默认晋升成长期记忆；只有稳定父级主题或长期 workstream 才沉淀成 Concept。
 - 可审计：每个 Daily 「关键会话」展示 1-3 张代表性 Snapshot Evidence Card；Card 保留原始 session 路径，需要审计时可沿链接反查 raw session。
 
 ## 可复现验证
 
-仓库内置的合成 fixture 不读取个人 session。下面这条命令会验证安装与卸载边界、Evidence Snapshot、Daily 工作流和严格 Wiki lint：
+仓库内置的合成 fixture 不读取个人 session。下面这条命令会验证安装与卸载边界、Evidence Snapshot、Daily 工作流、Concept 生命周期、过期事实 fixture 和严格 Wiki lint：
 
 ```bash
 node --test scripts/*.test.mjs && node scripts/wiki-lint.mjs --strict

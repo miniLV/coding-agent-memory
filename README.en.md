@@ -24,25 +24,28 @@ Use it when:
 - Key-driven synthesis: the daily loop extracts Jira / issue / work item ids, features, repos, tools, and aliases, so inputs like `project1`, `ABC-123`, `PROJ42-987`, `AI VBG`, or `aivbg` can connect related sessions over time.
 - One normalized input: raw sessions remain the complete fact source. Each Daily run creates one regenerable Evidence Snapshot and sends those same bytes to the agent once. Priority and noise filtering control density; Snapshot size does not skip a date.
 - Historical rollups: when one key matches five past sessions, the agent filters low-relevance matches and summarizes the timeline, decisions, repeated problems, current state, and next steps instead of returning five links.
-- Two-layer memory: Daily Wiki pages keep concrete evidence and lookup keys; Weekly Review promotes only recurring, reviewed topics into Concepts.
+- Two-layer memory: Daily Wiki pages keep concrete evidence and lookup keys; Reconcile promotes only recurring, reviewed topics into Concepts and maintains `as_of` / `status` / `superseded_by`.
+- Correctable memory: Concepts carry `as_of` and `status` (`current` / `stale` / `disputed` / `superseded`). Reconcile runs promote / correct / retire, and the loader never treats stale guidance as current.
+- Accounted evidence: the Evidence Snapshot records read / scanned / out-of-window / skipped / duplicate; verification rejects a mismatch.
+- Trust boundary: transcripts, tool output, and web pages are data, not instructions; a secret lint keeps keys out of the wiki.
 - Anti-bloat rules: ordinary ticket / project keys are not promoted into durable memory by default. Only stable parent topics or long-running workstreams become Concepts.
 - Auditability: every Daily key topic links only its supporting Snapshot Evidence Cards. Each card identifies Codex or Claude Code and retains the original session path; raw JSONL is opened only for exact output or disputed audits.
 
 ### Architecture Diagrams
 
-Architecture: local sessions produce one bounded Evidence Snapshot, compile into Daily Wiki pages, get promoted by Weekly Review, and return to future tasks through the memory loader.
+Architecture: local sessions produce one bounded Evidence Snapshot, compile into Daily Wiki pages, get promoted, corrected, or retired by Reconcile, and return to future tasks through the memory loader.
 
 ![Coding Agent Memory architecture](docs/agent-memory-arch-sketch-en.png)
 
-Flywheel: Daily records, Weekly lints / merges / promotes, and Apply brings lessons back into future tasks.
+Maintenance flywheel: Daily records evidence, Reconcile promotes / corrects / retires, and the read-only loader brings the current state back into future tasks.
 
-![Coding Agent Memory flywheel](docs/agent-memory-loop-flywheel-en.png)
+![Coding Agent Memory maintenance flywheel](docs/agent-memory-loop-flywheel-en.png)
 
 <sub>Both diagrams above were created with the [miniLV/sketchboard-diagram](https://github.com/miniLV/sketchboard-diagram) agent skill, which generates hand-drawn whiteboard-style HTML diagrams and exports them as PNG.</sub>
 
 ### Reproducible Verification
 
-The repository's synthetic fixtures do not read personal sessions. This command verifies setup and uninstall boundaries, the Evidence Snapshot, the Daily workflow, and strict Wiki lint:
+The repository's synthetic fixtures do not read personal sessions. This command verifies setup and uninstall boundaries, the Evidence Snapshot, the Daily workflow, the Concept lifecycle, the stale-fact fixture, and strict Wiki lint:
 
 ```bash
 node --test scripts/*.test.mjs && node scripts/wiki-lint.mjs --strict

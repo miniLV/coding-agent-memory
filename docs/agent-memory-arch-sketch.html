@@ -297,7 +297,7 @@
       position: absolute;
       left: 760px;
       top: 298px;
-      width: 155px;
+      width: 195px;
       padding: 12px 13px;
       border: 2.5px solid var(--pink);
       border-radius: 16px 20px 15px 19px;
@@ -337,10 +337,10 @@
   <main class="page">
     <div class="kicker">本地优先 Agent Memory</div>
     <h1>Coding Agent Memory</h1>
-    <p class="subtitle">这不是备份聊天记录，而是把本机 agent 会话编译成一个会累积、会复盘、能在下一次任务里按需加载的 LLM Wiki。</p>
+    <p class="subtitle">把本机 agent 会话编译成会累积、会复盘、会纠错、可按需加载的 LLM Wiki。</p>
     <aside class="stamp">
       <strong>区别于通用 LLM Wiki</strong>
-      <span>输入不是文章或网页，而是 Codex / Claude Code 的日常协作会话；输出不只是知识库，还包括能改变 agent 行为的 guardrails。</span>
+      <span>输入不是文章或网页，而是 Codex / Claude Code 的日常协作会话；输出不只是知识库，还包括带时效、可纠错的工程经验。</span>
     </aside>
 
     <section class="board" aria-label="Coding Agent Memory Architecture">
@@ -384,15 +384,15 @@
       </article>
 
       <article class="node n4 teal">
-        <h2>记忆校准</h2>
-        <p>适配 wiki-lint，校准、合并并晋升旧知识。</p>
+        <h2>记忆维护</h2>
+        <p>lint + Reconcile：晋升、纠错、标冲突、退休旧结论。</p>
         <span class="path">agent-memory-reconcile</span>
       </article>
 
       <article class="node n5 green">
-        <h2>经验晋升</h2>
-        <p>稳定、可验证、会改变未来行为的经验才晋升。</p>
-        <span class="path">concepts / index.md</span>
+        <h2>概念生命周期</h2>
+        <p>current / stale / disputed / superseded</p>
+        <span class="path">concepts / Concept.md</span>
       </article>
 
       <article class="node n6 blue">
@@ -408,7 +408,7 @@
 
       <article class="node n8 pink">
         <h2>下一次更聪明</h2>
-        <p>带着历史背景和 guardrails 进入下一次任务。</p>
+        <p>带着历史背景、Concept 状态和证据进入下一次任务。</p>
       </article>
 
       <aside class="store">
@@ -422,18 +422,18 @@
           <span>解释模式、背景、证据和下一次做法。</span>
         </div>
         <div class="shelf blue">
-          <b>目录索引</b>
-          <span>index.md / hot.md 帮 agent 找到相关页面。</span>
+          <b>稳定路由</b>
+          <span>index.md 是稳定 router，不做 growing catalog。</span>
         </div>
         <div class="shelf pink">
-          <b>防踩坑规则</b>
-          <span>少量稳定规则，让 agent 避免重复踩坑。</span>
+          <b>证据链</b>
+          <span>Daily 主题 → Capture Card → 原始 session。</span>
         </div>
       </aside>
 
       <aside class="callout">
         <b>自进化发生在这里</b>
-        Daily 编译当天证据，Weekly 负责 lint / merge / promote；Apply 再把稳定经验带回未来任务。
+        Daily 编译证据；Reconcile 负责晋升、纠错、退休。
       </aside>
 
       <aside class="automation">

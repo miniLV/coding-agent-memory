@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Coding Agent Memory Flywheel</title>
+  <title>Coding Agent Memory 维护飞轮</title>
   <style>
     :root {
       --paper: #f8f5ec;
@@ -285,27 +285,27 @@
 <body>
   <main class="page">
     <div class="kicker">本地优先 Agent Memory</div>
-    <h1>Coding Agent Memory 飞轮</h1>
-    <p class="subtitle">本地工作流把确定性捕获、Daily、Reconcile 和薄查询适配层连成一个轻量记忆闭环。</p>
+    <h1>Coding Agent Memory 维护飞轮</h1>
+    <p class="subtitle">会话、证据账本、Daily、Concept 生命周期和只读 loader 组成一个可纠错的记忆闭环。</p>
 
     <aside class="stamp">
-      <strong>飞轮不是定时备份</strong>
-      <span>Daily / Weekly 只是调度频率；本地 workflow 负责写入，薄 loader 复用上游 wiki-query 负责读取。</span>
+      <strong>记忆不是只写一次</strong>
+      <span>Reconcile 负责晋升、纠错、标冲突和退休；loader 只读当前状态，不把 stale 当 current。</span>
     </aside>
 
     <section class="layout">
       <div class="note-stack">
         <article class="note orange" style="--tilt:-1deg;">
-          <h2>确定性会话采集</h2>
-          <p><b>capture-ai-chats</b> 只摘取指定日期的本机会话证据，写入可重建收件箱。</p>
+          <h2>确定性采集 + 账本</h2>
+          <p><b>capture-ai-chats</b> 只摘指定日期的会话；Snapshot 记录 read / scanned / skipped / duplicate，账算不平就拒绝。</p>
         </article>
         <article class="note teal" style="--tilt:1.2deg;">
           <h2>Daily + Reconcile</h2>
-          <p><b>ai-session-wiki-ingest</b> 每日写一页；<b>agent-memory-reconcile</b> 只晋升稳定经验。</p>
+          <p><b>ai-session-wiki-ingest</b> 每日写一页；<b>agent-memory-reconcile</b> 执行 promote / correct / retire。</p>
         </article>
       </div>
 
-      <div class="flywheel" aria-label="Coding Agent Memory Flywheel">
+      <div class="flywheel" aria-label="Coding Agent Memory 维护飞轮">
         <svg class="wheel-svg" viewBox="0 0 650 650" aria-hidden="true">
           <defs>
             <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="strokeWidth">
@@ -329,9 +329,9 @@
 
         <div class="center">
           <div>
-            <div class="eyebrow">复合记忆</div>
+            <div class="eyebrow">可纠错记忆</div>
             <h2>LLM<br>Wiki</h2>
-            <p>把协作记录变成可查询、可复用、可回到下一次任务的知识层。</p>
+            <p>把协作记录变成可查询、可纠错、能回到下一次任务的工程记忆。</p>
           </div>
         </div>
 
@@ -340,35 +340,35 @@
           <small>本机会话日志</small>
         </article>
         <article class="step s2 yellow">
-          <b>02</b><span>证据收件箱</span>
-          <small>确定性捕获</small>
+          <b>02</b><span>证据账本</span>
+          <small>确定性 + 账算平</small>
         </article>
         <article class="step s3 green">
           <b>03</b><span>每日 Wiki</span>
           <small>一天一页</small>
         </article>
         <article class="step s4 teal">
-          <b>04</b><span>周期校准</span>
-          <small>lint + reconcile</small>
+          <b>04</b><span>维护回路</span>
+          <small>promote / correct / retire</small>
         </article>
         <article class="step s5 blue">
-          <b>05</b><span>可复用知识</span>
-          <small>concepts + ≤10 rules</small>
+          <b>05</b><span>概念状态</span>
+          <small>current / stale / disputed / superseded</small>
         </article>
         <article class="step s6 pink">
-          <b>06</b><span>按需只读</span>
-          <small>thin wiki-query adapter</small>
+          <b>06</b><span>只读查询</span>
+          <small>status-aware loader</small>
         </article>
       </div>
 
       <div class="note-stack">
         <article class="note blue" style="--tilt:1deg;">
-          <h2>薄查询适配</h2>
-          <p><b>engineering-memory-loader</b> 定位 Vault、补工程路由；检索与合成交给上游 <b>wiki-query</b>。</p>
+          <h2>状态感知的只读查询</h2>
+          <p><b>engineering-memory-loader</b> 定位 Vault、补工程路由；遇到 stale / disputed / superseded 会明确提示。</p>
         </article>
         <article class="note pink" style="--tilt:-1.2deg;">
           <h2>下一次更聪明</h2>
-          <p>新的任务带着历史背景和少量 Behavior Rules 执行，又产生新会话进入下一轮。</p>
+          <p>新任务带着历史背景、Concept 状态和证据执行，又产生新会话进入下一轮。</p>
         </article>
       </div>
     </section>
