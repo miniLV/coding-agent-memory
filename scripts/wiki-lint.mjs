@@ -14,6 +14,17 @@ const config = JSON.parse(read(path.join(repoRoot, ".vault-meta", "config.json")
 const detailedDaily = config.dailySummaryDetail !== "concise";
 
 const dailyFields = ["date", "lookup_keys", "confidence", "contains_vault_answer"];
+const secretPatterns = [
+  { code: "secret-anthropic-key", pattern: /\bsk-ant-[A-Za-z0-9_-]{10,}\b/ },
+  { code: "secret-github-token", pattern: /\bghp_[A-Za-z0-9]{20,}\b/ },
+  { code: "secret-aws-access-key", pattern: /\bAKIA[0-9A-Z]{16}\b/ },
+  { code: "secret-private-key", pattern: /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/ },
+  {
+    code: "secret-env-assignment",
+    pattern: /\b[A-Z][A-Z0-9_]*(?:API_KEY|ACCESS_KEY|TOKEN|SECRET|PASSWORD)\s*=\s*["']?[A-Za-z0-9_\-]{12,}/,
+  },
+];
+const secretPlaceholder = /(?:your|example|placeholder|dummy|fake|redacted|changeme|replace)/i;
 const issues = [];
 const stats = { dailyPages: 0, concepts: 0, wikiFiles: 0, promotedRules: 0 };
 
@@ -286,6 +297,26 @@ function checkConcepts() {
   }
 }
 
+function checkSecrets() {
+  const files = [
+    ...listMarkdown(path.join(wikiRoot, "sources", "ai-chats")),
+    ...listMarkdown(path.join(wikiRoot, "concepts")),
+  ];
+  for (const file of files) {
+    const lines = read(file).split(/\r?\n/);
+    lines.forEach((line, index) => {
+      const matches = secretPatterns.filter(({ pattern }) => pattern.test(line));
+      if (matches.length === 0) return;
+      const specific = matches.filter(({ code }) => code !== "secret-env-assignment");
+      const reported = specific.length > 0 ? specific : matches;
+      if (reported.length === 1 && reported[0].code === "secret-env-assignment" && secretPlaceholder.test(line)) return;
+      for (const { code } of reported) {
+        add("error", code, file, `Possible secret on line ${index + 1}; value not shown.`);
+      }
+    });
+  }
+}
+
 function checkBehaviorRules() {
   const file = path.join(wikiRoot, "guardrails", "Agent Behavior Rules.md");
   const text = read(file);
@@ -364,6 +395,7 @@ function main() {
     checkDailyPages();
     checkWikilinks(files, collectPages(files));
     checkConcepts();
+    checkSecrets();
     checkBehaviorRules();
   }
 

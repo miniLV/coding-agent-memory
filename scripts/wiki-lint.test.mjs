@@ -395,6 +395,96 @@ test("wiki lint reports concepts without Daily evidence", () => {
   assert.match(report, /Concept has no obvious Daily evidence link or date/);
 });
 
+test("wiki lint rejects high-confidence secrets without echoing the value", () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "wiki-lint-secret-"));
+  seedCore(tmp);
+  write(path.join(tmp, ".vault-meta", "config.json"), '{"dailySummaryDetail":"concise"}\n');
+  const source = path.join(tmp, "sessions", "example.jsonl");
+  write(source, "{}\n");
+  write(
+    path.join(tmp, ".vault-meta", "captures", "ai-chats", "2026-07-09.capture.json"),
+    captureCard({ date: "2026-07-09", id: "codex-example", source }),
+  );
+  write(
+    path.join(tmp, "wiki", "sources", "ai-chats", "2026-07-09.md"),
+    `---
+date: 2026-07-09
+lookup_keys: []
+confidence: medium
+contains_vault_answer: false
+---
+
+## 摘要
+
+- 本地验证通过。sk-ant-api03-abcdefghijklmnop
+- 另一个测试值：DATABASE_PASSWORD=abcdefghijkl
+- 证书头：-----BEGIN PRIVATE KEY-----
+
+## 关键会话
+
+### Fix verification
+
+${evidenceLink("2026-07-09", "codex-example")}
+
+- 验证通过。
+
+## 可复用经验
+
+- 无。
+`,
+  );
+
+  const { json } = runLint(tmp);
+  const codes = new Set(json.issues.map((issue) => issue.code));
+  assert.equal(codes.has("secret-anthropic-key"), true);
+  assert.equal(codes.has("secret-env-assignment"), true);
+  assert.equal(codes.has("secret-private-key"), true);
+  assert.doesNotMatch(JSON.stringify(json), /sk-ant-api03-abcdefghijklmnop/);
+  assert.throws(() => runLint(tmp, true));
+});
+
+test("wiki lint accepts secret names and placeholder values", () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "wiki-lint-secret-names-"));
+  seedCore(tmp);
+  write(path.join(tmp, ".vault-meta", "config.json"), '{"dailySummaryDetail":"concise"}\n');
+  const source = path.join(tmp, "sessions", "example.jsonl");
+  write(source, "{}\n");
+  write(
+    path.join(tmp, ".vault-meta", "captures", "ai-chats", "2026-07-10.capture.json"),
+    captureCard({ date: "2026-07-10", id: "codex-example", source }),
+  );
+  write(
+    path.join(tmp, "wiki", "sources", "ai-chats", "2026-07-10.md"),
+    `---
+date: 2026-07-10
+lookup_keys: []
+confidence: medium
+contains_vault_answer: false
+---
+
+## 摘要
+
+- 运行前设置 ANTHROPIC_API_KEY。
+- 示例：ANTHROPIC_API_KEY=your-key-here
+
+## 关键会话
+
+### Fix verification
+
+${evidenceLink("2026-07-10", "codex-example")}
+
+- 验证通过。
+
+## 可复用经验
+
+- 无。
+`,
+  );
+
+  const { json } = runLint(tmp, true);
+  assert.equal(json.issues.filter((issue) => issue.code.startsWith("secret-")).length, 0);
+});
+
 test("wiki lint treats the empty starter as non-failing", () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "wiki-lint-empty-"));
   seedCore(tmp);
